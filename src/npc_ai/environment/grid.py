@@ -1,7 +1,6 @@
 
 from dataclasses import dataclass
 
-
 Position = tuple[int, int]
 
 
@@ -24,8 +23,6 @@ class GridMap:
                 )
 
     def in_bounds(self, position: Position) -> bool:
-        """Check whether a position is inside the grid."""
-
         x, y = position
 
         return (
@@ -34,15 +31,13 @@ class GridMap:
         )
 
     def is_walkable(self, position: Position) -> bool:
-        """Check whether a position is accessible."""
-
         return (
             self.in_bounds(position)
             and position not in self.walls
         )
 
     def get_neighbors(self, position: Position) -> list[Position]:
-        """Return all walkable adjacent cells."""
+        """Return all walkable neighboring cells."""
 
         if not self.is_walkable(position):
             return []
@@ -65,4 +60,3 @@ class GridMap:
                 neighbors.append(next_position)
 
         return neighbors
-
