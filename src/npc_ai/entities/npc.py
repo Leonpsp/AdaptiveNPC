@@ -15,6 +15,9 @@ class NPC:
     facing: str = "down"
     suspicion: float = 0.0
     trust: float = 0.5
+    guard_side: str = "outside"
+    courage: float = 0.5
+    backup_call_value: float = 0.05
 
     def __post_init__(self) -> None:
         if self.max_health <= 0:
@@ -22,6 +25,8 @@ class NPC:
         self.health = max(0, min(self.health, self.max_health))
         self.suspicion = self._clamp(self.suspicion)
         self.trust = self._clamp(self.trust)
+        self.courage = self._clamp(self.courage)
+        self.backup_call_value = self._clamp(self.backup_call_value)
 
     @staticmethod
     def _clamp(value: float) -> float:

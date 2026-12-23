@@ -18,6 +18,8 @@ class GateController:
     base_acceptance_chance: float = 0.75
     guards_hostile: bool = False
     events: list[str] = field(default_factory=list)
+    player_authorized: bool = False
+    opened_by_guards: bool = False
 
     def attempt_entry(self, guards: list) -> str:
         if self.state is GateState.OPEN:
@@ -30,6 +32,7 @@ class GateController:
         else:
             self.state = GateState.HOSTILE
             self.guards_hostile = True
+            self.player_authorized = False
             for guard in guards:
                 if guard.is_alive: guard.change_suspicion(0.25)
             message = "Guard: You were warned! Guards, attack!"
@@ -40,6 +43,7 @@ class GateController:
         # Crucial: attacking a guard provokes the whole group even if the
         # player previously bribed them and the gate is already open.
         self.guards_hostile = True
+        self.player_authorized = False
         if self.state is not GateState.OPEN: self.state = GateState.HOSTILE
         if attacked_guard.is_alive:
             attacked_guard.change_suspicion(0.50)
@@ -51,8 +55,17 @@ class GateController:
         self.events.append(f"guard_attacked:{attacked_guard.npc_id}")
         return "Guard: You attacked one of us! Guards, defend yourselves!"
 
+    def open_for_guards(self) -> None:
+        """Open the gate for pursuit without authorizing the player."""
+        self.state = GateState.OPEN
+        self.player_authorized = False
+        self.opened_by_guards = True
+        self.events.append("gate:opened_by_guards")
+
     def bribe(self, player, guards: list, rng: random.Random) -> str:
         if self.state is GateState.OPEN:
+            if self.opened_by_guards or self.guards_hostile:
+                return "The guards are hostile. They will not accept a bribe now."
             return "The gate is already open. You do not need to pay again."
         if self.state is GateState.GUARDED:
             return "The guards will not negotiate until you approach the gate."
@@ -69,12 +82,16 @@ class GateController:
         if rng.random() < chance:
             self.state = GateState.OPEN
             self.guards_hostile = False
+            self.player_authorized = True
+            self.opened_by_guards = False
             for guard in living:
                 guard.change_trust(0.15); guard.change_suspicion(-0.20)
             self.events.append('bribe:accepted')
             return f"The guards accept your {self.bribe_cost} coins. The gate is open."
         self.state = GateState.HOSTILE
         self.guards_hostile = True
+        self.player_authorized = False
+        self.opened_by_guards = False
         for guard in living:
             guard.change_trust(-0.15); guard.change_suspicion(0.25)
         self.events.append('bribe:betrayed')
